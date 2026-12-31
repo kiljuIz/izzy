@@ -5,8 +5,8 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from .agent import AgentCallbacks, VraiAgent
-from .config import VraiConfig
+from .agent import AgentCallbacks, IzzyAgent
+from .config import IzzyConfig
 from .monitor import evict_all_vram_models
 from .osc import send_vrchat_chatbox
 from .safety import SafetyDecision
@@ -106,7 +106,7 @@ button:hover {
 """
 
 
-def run_gtk_overlay(cfg: VraiConfig | None = None) -> int:
+def run_gtk_overlay(cfg: IzzyConfig | None = None) -> int:
     try:
         import gi
 
@@ -115,20 +115,20 @@ def run_gtk_overlay(cfg: VraiConfig | None = None) -> int:
         from gi.repository import Gdk, GLib, Gtk, Pango
     except Exception as exc:
         print(
-            f"[VRAI] GTK4 Python bindings are not available ({exc}).\n"
+            f"[Izzy] GTK4 Python bindings are not available ({exc}).\n"
             "Install on CachyOS with: sudo pacman -S python-gobject gtk4\n"
-            "Or use the terminal interface with: vrai-cli"
+            "Or use the terminal interface with: izzy-cli"
         )
         return 1
 
-    active_cfg = cfg or VraiConfig.load()
+    active_cfg = cfg or IzzyConfig.load()
 
-    class VraiWindowApp(Gtk.Application):
+    class IzzyWindowApp(Gtk.Application):
         def __init__(self) -> None:
-            super().__init__(application_id="org.vrai.overlay")
+            super().__init__(application_id="org.izzy.overlay")
             self.cfg = active_cfg
             self.executor = ToolExecutor(self.cfg, on_reminder=self._on_reminder_bg)
-            self.agent = VraiAgent(self.cfg, executor=self.executor)
+            self.agent = IzzyAgent(self.cfg, executor=self.executor)
             self.last_gaming = False
             self.streaming = False
             self.pending_image_b64: str | None = None
@@ -151,7 +151,7 @@ def run_gtk_overlay(cfg: VraiConfig | None = None) -> int:
 
             win = Gtk.ApplicationWindow(
                 application=self,
-                title="VRAI Overlay",
+                title="Izzy",
                 default_width=580,
                 default_height=700,
             )
@@ -256,7 +256,7 @@ def run_gtk_overlay(cfg: VraiConfig | None = None) -> int:
             root.append(bottom)
 
             self._append_tagged(
-                "VRAI ready. Auto-scales to 0 VRAM + instant unload in VRChat, ~1/4 PC on Desktop.\n\n",
+                "Izzy is ready. Auto-scales to 0 VRAM + instant unload in VRChat, ~1/4 PC on Desktop.\n\n",
                 "sys",
             )
             self._refresh_mode_banner()
@@ -414,4 +414,4 @@ def run_gtk_overlay(cfg: VraiConfig | None = None) -> int:
             self._refresh_mode_banner()
             return False
 
-    return VraiWindowApp().run([])
+    return IzzyWindowApp().run([])

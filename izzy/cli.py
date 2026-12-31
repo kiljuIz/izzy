@@ -1,4 +1,4 @@
-"""CLI & entrypoint for VRAI (interactive terminal agent, one-shot commands, status, unload, guard, GUI)."""
+"""CLI & entrypoint for Izzy (interactive terminal agent, one-shot commands, status, unload, guard, GUI)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import json
 import sys
 from typing import Any
 
-from .agent import AgentCallbacks, VraiAgent
-from .config import VraiConfig
+from .agent import AgentCallbacks, IzzyAgent
+from .config import IzzyConfig
 from .guard import run_guard
 from .monitor import (
     detect_gaming_proc,
@@ -31,7 +31,7 @@ def _cli_confirm(name: str, args: dict[str, Any], decision: SafetyDecision) -> b
     return ans in {"y", "yes"}
 
 
-def print_status(cfg: VraiConfig) -> int:
+def print_status(cfg: IzzyConfig) -> int:
     det = detect_gaming_proc(cfg.extra_game_processes)
     mem = read_memory_stats()
     gpu = read_gpu_stats()
@@ -58,8 +58,8 @@ def print_status(cfg: VraiConfig) -> int:
 
 def run_cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="vrai-cli",
-        description="VRAI: VRChat-safe local computer agent for CachyOS.",
+        prog="izzy-cli",
+        description="Izzy: VRChat-safe local computer agent for CachyOS.",
     )
     parser.add_argument("prompt", nargs="*", help="One-shot prompt, or subcommand: status | unload | guard | gui")
     parser.add_argument("--game", action="store_true", help="Force VRChat/Gaming CPU-only 0-VRAM mode")
@@ -68,7 +68,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--yes", action="store_true", help="Auto-approve non-blocked tool confirmations")
     args = parser.parse_args(argv)
 
-    cfg = VraiConfig.load()
+    cfg = IzzyConfig.load()
 
     if len(args.prompt) == 1:
         sub = args.prompt[0].lower()
@@ -83,7 +83,7 @@ def run_cli(argv: list[str] | None = None) -> int:
         if sub == "gui":
             return run_gtk_overlay(cfg)
 
-    agent = VraiAgent(cfg)
+    agent = IzzyAgent(cfg)
     if args.game:
         agent.mode_override = "game"
     elif args.desktop:
@@ -106,7 +106,7 @@ def run_cli(argv: list[str] | None = None) -> int:
 
     # Interactive terminal loop
     gaming, det = agent.resolve_mode()
-    print(f"VRAI CLI — Current mode: {'VRChat/Gaming (0 VRAM)' if gaming else 'Desktop (RTX 5070 ~1/4 PC)'} [{det.label}]")
+    print(f"Izzy CLI — Current mode: {'VRChat/Gaming (0 VRAM)' if gaming else 'Desktop (RTX 5070 ~1/4 PC)'} [{det.label}]")
     print("Type 'exit' to quit, '/clear' to reset, '/status' to inspect hardware.\n")
 
     while True:
@@ -133,7 +133,7 @@ def run_cli(argv: list[str] | None = None) -> int:
 
 
 def main_gui() -> int:
-    return run_gtk_overlay(VraiConfig.load())
+    return run_gtk_overlay(IzzyConfig.load())
 
 
 if __name__ == "__main__":

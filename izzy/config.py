@@ -1,4 +1,4 @@
-"""Configuration management for VRAI (VRChat-safe local computer agent for CachyOS)."""
+"""Configuration management for Izzy (VRChat-safe local computer agent for CachyOS)."""
 
 from __future__ import annotations
 
@@ -8,20 +8,20 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "vrai"
-DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "vrai"
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "izzy"
+DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "izzy"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 NOTES_PATH = DATA_DIR / "notes.json"
 
 
 @dataclass
-class VraiConfig:
+class IzzyConfig:
     """User-editable settings tuned for CachyOS + Ryzen 5700X3D + 32GB RAM + RTX 5070."""
 
     ollama_url: str = "http://127.0.0.1:11434"
     base_model: str = "qwen3.5:4b"
-    gaming_model: str = "vrai-gaming"
-    desktop_model: str = "vrai-desktop"
+    gaming_model: str = "izzy-gaming"
+    desktop_model: str = "izzy-desktop"
 
     # Resource scaling
     gaming_keep_alive_mid_turn: str = "30s"
@@ -54,7 +54,7 @@ class VraiConfig:
     extra_game_processes: list[str] = field(default_factory=list)
 
     @classmethod
-    def load(cls, path: Path | None = None) -> "VraiConfig":
+    def load(cls, path: Path | None = None) -> "IzzyConfig":
         target = path or CONFIG_PATH
         cfg = cls()
         if target.exists():

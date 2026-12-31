@@ -20,7 +20,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Callable
 
-from .config import NOTES_PATH, VraiConfig
+from .config import NOTES_PATH, IzzyConfig
 from .monitor import (
     detect_gaming_proc,
     get_ollama_loaded_models,
@@ -279,11 +279,11 @@ def _run(cmd: list[str], timeout: float = 10.0, cwd: str | None = None, stdin_te
 
 
 class ToolExecutor:
-    """Executes all VRAI local tools cleanly with strict output bounds."""
+    """Executes all Izzy local tools cleanly with strict output bounds."""
 
     def __init__(
         self,
-        cfg: VraiConfig,
+        cfg: IzzyConfig,
         notes_path: Path | None = None,
         on_reminder: Callable[[str], None] | None = None,
     ) -> None:
@@ -545,7 +545,7 @@ class ToolExecutor:
     # 6. Screenshot for native Qwen3.5-4B vision
     def _screenshot(self, args: dict[str, Any]) -> ToolResult:
         monitor = str(args.get("monitor", "")).strip()
-        with tempfile.TemporaryDirectory(prefix="vrai-shot-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="izzy-shot-") as tmp:
             raw_path = Path(tmp) / "raw.png"
             final_path = Path(tmp) / "scaled.jpg"
             captured = False
@@ -592,7 +592,7 @@ class ToolExecutor:
         if not q:
             return ToolResult("Empty query_or_url.", ok=False)
 
-        headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) VRAI/1.0"}
+        headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Izzy/1.0"}
         if action == "search":
             url = "https://lite.duckduckgo.com/lite/?q=" + urllib.parse.quote_plus(q)
             req = urllib.request.Request(url, headers=headers)
@@ -690,7 +690,7 @@ class ToolExecutor:
 
             def _fire() -> None:
                 if shutil.which("notify-send"):
-                    subprocess.Popen(["notify-send", "-u", "normal", "VRAI Reminder", msg])
+                    subprocess.Popen(["notify-send", "-u", "normal", "Izzy Reminder", msg])
                 if self.on_reminder:
                     self.on_reminder(msg)
 

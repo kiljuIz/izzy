@@ -1,4 +1,4 @@
-"""Comprehensive unit & end-to-end integration tests for VRAI."""
+"""Comprehensive unit & end-to-end integration tests for Izzy."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
-from vrai.agent import AgentCallbacks, VraiAgent
-from vrai.cli import run_cli
-from vrai.config import VraiConfig
-from vrai.monitor import detect_gaming_proc, evict_all_vram_models, get_ollama_loaded_models
-from vrai.osc import encode_osc_message, send_vrchat_chatbox, send_vrchat_parameter, send_vrchat_typing
-from vrai.safety import RiskTier, evaluate_tool_call
-from vrai.tools import TOOL_SCHEMAS, ToolExecutor, ToolResult, _HTMLTextExtractor
+from izzy.agent import AgentCallbacks, IzzyAgent
+from izzy.cli import run_cli
+from izzy.config import IzzyConfig
+from izzy.monitor import detect_gaming_proc, evict_all_vram_models, get_ollama_loaded_models
+from izzy.osc import encode_osc_message, send_vrchat_chatbox, send_vrchat_parameter, send_vrchat_typing
+from izzy.safety import RiskTier, evaluate_tool_call
+from izzy.tools import TOOL_SCHEMAS, ToolExecutor, ToolResult, _HTMLTextExtractor
 
 
 class MockOllamaServer:
@@ -100,9 +100,9 @@ class TestConfigAndMonitor(unittest.TestCase):
     def test_config_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "config.json"
-            cfg = VraiConfig(gaming_num_thread=4, osc_port=9001, extra_game_processes=["helldivers2"])
+            cfg = IzzyConfig(gaming_num_thread=4, osc_port=9001, extra_game_processes=["helldivers2"])
             cfg.save(p)
-            loaded = VraiConfig.load(p)
+            loaded = IzzyConfig.load(p)
             self.assertEqual(loaded.gaming_num_thread, 4)
             self.assertEqual(loaded.osc_port, 9001)
             self.assertEqual(loaded.extra_game_processes, ["helldivers2"])
@@ -177,7 +177,7 @@ class TestOscProtocol(unittest.TestCase):
 
 class TestSafetyPolicy(unittest.TestCase):
     def test_three_tier_classification(self) -> None:
-        cfg = VraiConfig()
+        cfg = IzzyConfig()
         self.assertEqual(evaluate_tool_call("get_system_info", {"scope": "summary"}, cfg).tier, RiskTier.SAFE)
         self.assertEqual(evaluate_tool_call("control_audio_media", {"action": "volume_down"}, cfg).tier, RiskTier.SAFE)
         self.assertEqual(evaluate_tool_call("file_tool", {"action": "read", "path": "~/notes.txt"}, cfg).tier, RiskTier.SAFE)
@@ -194,7 +194,7 @@ class TestSafetyPolicy(unittest.TestCase):
             self.assertEqual(evaluate_tool_call("run_shell", {"command": bad_cmd}, cfg).tier, RiskTier.BLOCKED)
 
         # Killing VRChat or running sudo must require CONFIRM even if auto_approve_shell=True
-        cfg_auto = VraiConfig(auto_approve_shell=True)
+        cfg_auto = IzzyConfig(auto_approve_shell=True)
         d_vrc = evaluate_tool_call("run_shell", {"command": "pkill VRChat.exe"}, cfg_auto)
         self.assertEqual(d_vrc.tier, RiskTier.CONFIRM)
         self.assertIn("CAUTION", d_vrc.reason)
@@ -203,7 +203,7 @@ class TestSafetyPolicy(unittest.TestCase):
 
 class TestTools(unittest.TestCase):
     def test_files_notes_reminders_shell_html(self) -> None:
-        cfg = VraiConfig(max_tool_output_chars=500)
+        cfg = IzzyConfig(max_tool_output_chars=500)
         with tempfile.TemporaryDirectory() as tmp:
             notes_file = Path(tmp) / "notes.json"
             fired: list[str] = []
@@ -247,14 +247,14 @@ class TestAgentEndToEnd(unittest.TestCase):
     def setUp(self) -> None:
         self.mock = MockOllamaServer()
         self.mock.start()
-        self.cfg = VraiConfig(ollama_url=self.mock.url)
+        self.cfg = IzzyConfig(ollama_url=self.mock.url)
 
     def tearDown(self) -> None:
         self.mock.stop()
 
     def test_gaming_mode_evicts_vram_runs_tool_and_immediately_unloads(self) -> None:
         # Pretend desktop model is currently sitting in RTX 5070 VRAM
-        self.mock.loaded_models = [{"name": "vrai-desktop", "size": 3_800_000_000, "size_vram": 3_800_000_000}]
+        self.mock.loaded_models = [{"name": "izzy-desktop", "size": 3_800_000_000, "size_vram": 3_800_000_000}]
         # Step 1: model requests get_system_info; Step 2: model returns final streamed answer
         self.mock.chat_responses = [
             [
@@ -273,7 +273,7 @@ class TestAgentEndToEnd(unittest.TestCase):
             ],
         ]
 
-        agent = VraiAgent(self.cfg)
+        agent = IzzyAgent(self.cfg)
         agent.mode_override = "game"
         tokens: list[str] = []
         events: list[str] = []
@@ -287,16 +287,16 @@ class TestAgentEndToEnd(unittest.TestCase):
         self.assertTrue(any("get_system_info" in e for e in events))
 
         # Verify request sequence:
-        # 1) Evict vrai-desktop (keep_alive=0)
-        # 2) Chat turn 1 on vrai-gaming (keep_alive="30s", think=False)
-        # 3) Chat turn 2 on vrai-gaming with tool result
-        # 4) Final immediate unload of vrai-gaming (keep_alive=0)
+        # 1) Evict izzy-desktop (keep_alive=0)
+        # 2) Chat turn 1 on izzy-gaming (keep_alive="30s", think=False)
+        # 3) Chat turn 2 on izzy-gaming with tool result
+        # 4) Final immediate unload of izzy-gaming (keep_alive=0)
         chat_reqs = [r["body"] for r in self.mock.requests if r["path"] == "/api/chat"]
-        self.assertEqual(chat_reqs[0], {"model": "vrai-desktop", "messages": [], "keep_alive": 0})
-        self.assertEqual(chat_reqs[1]["model"], "vrai-gaming")
+        self.assertEqual(chat_reqs[0], {"model": "izzy-desktop", "messages": [], "keep_alive": 0})
+        self.assertEqual(chat_reqs[1]["model"], "izzy-gaming")
         self.assertEqual(chat_reqs[1]["keep_alive"], "30s")
         self.assertIs(chat_reqs[1]["think"], False)
-        self.assertEqual(chat_reqs[-1], {"model": "vrai-gaming", "messages": [], "keep_alive": 0})
+        self.assertEqual(chat_reqs[-1], {"model": "izzy-gaming", "messages": [], "keep_alive": 0})
         self.assertEqual(get_ollama_loaded_models(self.mock.url), [])
 
     def test_confirmation_deny_and_hard_block_and_vision_injection(self) -> None:
@@ -305,7 +305,7 @@ class TestAgentEndToEnd(unittest.TestCase):
             [{"message": {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "run_shell", "arguments": {"command": "echo secret"}}}]}, "done": True}],
             [{"message": {"role": "assistant", "content": "Understood, cancelled."}, "done": True}],
         ]
-        agent = VraiAgent(self.cfg)
+        agent = IzzyAgent(self.cfg)
         agent.mode_override = "desktop"
         confirm_called = []
         reply = agent.run_turn(
@@ -326,7 +326,7 @@ class TestAgentEndToEnd(unittest.TestCase):
             [{"message": {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "take_screenshot", "arguments": {}}}]}, "done": True}],
             [{"message": {"role": "assistant", "content": "I see your desktop!"}, "done": True}],
         ]
-        agent2 = VraiAgent(self.cfg, executor=FakeShotExecutor(self.cfg))
+        agent2 = IzzyAgent(self.cfg, executor=FakeShotExecutor(self.cfg))
         agent2.mode_override = "desktop"
         reply2 = agent2.run_turn("What is on my screen?")
         self.assertEqual(reply2, "I see your desktop!")

@@ -1,7 +1,7 @@
 """Ultra-lightweight background VRAM guard daemon (~10MB RAM, zero subprocesses in idle).
 
 Watches /proc every few seconds and immediately unloads any GPU-resident Ollama model
-the moment VRChat, a VR runtime, or any game launches—even if the VRAI overlay is closed.
+the moment VRChat, a VR runtime, or any game launches—even if the Izzy overlay is closed.
 """
 
 from __future__ import annotations
@@ -10,12 +10,12 @@ import signal
 import sys
 import time
 
-from .config import VraiConfig
+from .config import IzzyConfig
 from .monitor import detect_gaming_proc, evict_all_vram_models
 
 
 def run_guard(poll_seconds: float | None = None) -> int:
-    cfg = VraiConfig.load()
+    cfg = IzzyConfig.load()
     interval = max(1.0, float(poll_seconds or cfg.poll_interval_seconds))
     running = True
 
@@ -27,7 +27,7 @@ def run_guard(poll_seconds: float | None = None) -> int:
     signal.signal(signal.SIGTERM, _stop)
 
     was_gaming = False
-    print(f"[vrai-guard] Watching /proc every {interval:g}s to protect RTX 5070 VRAM.", flush=True)
+    print(f"[izzy-guard] Watching /proc every {interval:g}s to protect RTX 5070 VRAM.", flush=True)
 
     while running:
         det = detect_gaming_proc(cfg.extra_game_processes)
@@ -36,15 +36,15 @@ def run_guard(poll_seconds: float | None = None) -> int:
             evicted = evict_all_vram_models(cfg.ollama_url)
             if evicted:
                 print(
-                    f"[vrai-guard] Detected {det.label} ({', '.join(det.triggers)}); evicted VRAM models: {', '.join(evicted)}",
+                    f"[izzy-guard] Detected {det.label} ({', '.join(det.triggers)}); evicted VRAM models: {', '.join(evicted)}",
                     flush=True,
                 )
             elif not was_gaming:
-                print(f"[vrai-guard] Gaming/VR active ({', '.join(det.triggers)}); VRAM already clear.", flush=True)
+                print(f"[izzy-guard] Gaming/VR active ({', '.join(det.triggers)}); VRAM already clear.", flush=True)
             was_gaming = True
         else:
             if was_gaming:
-                print("[vrai-guard] Returned to Desktop mode.", flush=True)
+                print("[izzy-guard] Returned to Desktop mode.", flush=True)
             was_gaming = False
 
         # Sleep in short slices so SIGTERM exits immediately
@@ -54,7 +54,7 @@ def run_guard(poll_seconds: float | None = None) -> int:
             time.sleep(step)
             slept += step
 
-    print("[vrai-guard] Stopped cleanly.", flush=True)
+    print("[izzy-guard] Stopped cleanly.", flush=True)
     return 0
 
 

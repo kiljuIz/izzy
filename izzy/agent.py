@@ -9,7 +9,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from .config import VraiConfig
+from .config import IzzyConfig
 from .monitor import (
     GameDetectionResult,
     detect_gaming_proc,
@@ -19,7 +19,7 @@ from .monitor import (
 from .safety import RiskTier, SafetyDecision, evaluate_tool_call
 from .tools import TOOL_SCHEMAS, ToolExecutor
 
-SYSTEM_PROMPT = """You are VRAI, a concise, capable local AI assistant running on the user's CachyOS Linux PC (Ryzen 7 5700X3D, 32GB RAM, NVIDIA RTX 5070).
+SYSTEM_PROMPT = """You are Izzy, a concise, capable local AI assistant running on the user's CachyOS Linux PC (Ryzen 7 5700X3D, 32GB RAM, NVIDIA RTX 5070).
 Rules:
 - Keep answers crisp and easy to read in a VR headset overlay (short paragraphs or brief bullets) unless the user asks for deep detail.
 - You can interact directly with the user's computer using your tools. Prefer specific tools (audio/media, system info, files, clipboard, apps, screenshot, web, VRChat OSC, notes/reminders) over run_shell when one fits; use run_shell for anything else on the system.
@@ -37,12 +37,12 @@ class AgentCallbacks:
     on_status: Callable[[str], None] = lambda _s: None
 
 
-class VraiAgent:
+class IzzyAgent:
     """Manages conversation history, dynamic resource scaling, and multi-step tool execution."""
 
     def __init__(
         self,
-        cfg: VraiConfig,
+        cfg: IzzyConfig,
         executor: ToolExecutor | None = None,
     ) -> None:
         self.cfg = cfg

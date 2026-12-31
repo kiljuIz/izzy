@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from .config import VraiConfig
+from .config import IzzyConfig
 
 
 class RiskTier(str, Enum):
@@ -69,7 +69,7 @@ BLOCKED_WRITE_PREFIXES = (
 def evaluate_tool_call(
     tool_name: str,
     args: dict[str, Any],
-    cfg: VraiConfig,
+    cfg: IzzyConfig,
 ) -> SafetyDecision:
     """Classify a tool call into SAFE, CONFIRM, or BLOCKED with a VR-readable summary."""
     # Always-safe read-only or benign local utilities

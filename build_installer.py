@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the self-contained install-vrai.sh script from the tested vrai/ package."""
+"""Builds the self-contained install-izzy.sh script from the tested izzy/ package."""
 
 from __future__ import annotations
 
@@ -8,21 +8,21 @@ import io
 import tarfile
 from pathlib import Path
 
-ROOT = Path("/home/antigravity/vrai")
-PKG_DIR = ROOT / "vrai"
-OUT_PATH = ROOT / "install-vrai.sh"
+ROOT = Path(__file__).resolve().parent
+PKG_DIR = ROOT / "izzy"
+OUT_PATH = ROOT / "install-izzy.sh"
 
 buf = io.BytesIO()
 with tarfile.open(fileobj=buf, mode="w:gz") as tf:
     for p in sorted(PKG_DIR.glob("*.py")):
-        tf.add(p, arcname=f"vrai/{p.name}")
+        tf.add(p, arcname=f"izzy/{p.name}")
 
 b64_payload = base64.b64encode(buf.getvalue()).decode("ascii")
 wrapped = "\n".join(b64_payload[i : i + 76] for i in range(0, len(b64_payload), 76))
 
 INSTALLER = f'''#!/usr/bin/env bash
 # ==============================================================================
-# VRAI — VRChat-Safe Local Computer Agent & WayVR Overlay Installer (CachyOS)
+# Izzy — VRChat-Safe Local Computer Agent & WayVR Overlay Installer (CachyOS)
 # Tuned for: Ryzen 7 5700X3D · 32 GB DDR4 · NVIDIA RTX 5070 (12 GB VRAM)
 # ==============================================================================
 set -euo pipefail
@@ -37,55 +37,55 @@ for arg in "$@"; do
     --skip-wayvr) SKIP_WAYVR=1 ;;
     --model=*) BASE_MODEL="${{arg#--model=}}" ;;
     -h|--help)
-      echo "Usage: bash install-vrai.sh [--user-only] [--skip-wayvr] [--model=qwen3.5:4b]"
+      echo "Usage: bash install-izzy.sh [--user-only] [--skip-wayvr] [--model=qwen3.5:4b]"
       exit 0
       ;;
   esac
 done
 
-DATA_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/vrai"
-CONFIG_HOME="${{XDG_CONFIG_HOME:-$HOME/.config}}/vrai"
+DATA_HOME="${{XDG_DATA_HOME:-$HOME/.local/share}}/izzy"
+CONFIG_HOME="${{XDG_CONFIG_HOME:-$HOME/.config}}/izzy"
 BIN_DIR="$HOME/.local/bin"
 APP_DIR="${{XDG_DATA_HOME:-$HOME/.local/share}}/applications"
 USER_SYSTEMD_DIR="${{XDG_CONFIG_HOME:-$HOME/.config}}/systemd/user"
 
-echo "==> Installing VRAI into $DATA_HOME"
+echo "==> Installing Izzy into $DATA_HOME"
 mkdir -p "$DATA_HOME/pkg" "$CONFIG_HOME" "$BIN_DIR" "$APP_DIR" "$USER_SYSTEMD_DIR"
 
 # 1. Extract verified Python package
-base64 -d <<'__VRAI_TARBALL__' | tar -xzf - -C "$DATA_HOME/pkg"
+base64 -d <<'__IZZY_TARBALL__' | tar -xzf - -C "$DATA_HOME/pkg"
 {wrapped}
-__VRAI_TARBALL__
+__IZZY_TARBALL__
 
 # 2. Create CLI, GUI, and Guard launcher executables
-cat <<EOF > "$BIN_DIR/vrai"
+cat <<EOF > "$BIN_DIR/izzy"
 #!/usr/bin/env bash
 export PYTHONPATH="$DATA_HOME/pkg\\${{PYTHONPATH:+:\\$PYTHONPATH}}"
-exec python3 -c "import sys; from vrai.cli import main_gui; sys.exit(main_gui())" "\\$@"
+exec python3 -c "import sys; from izzy.cli import main_gui; sys.exit(main_gui())" "\\$@"
 EOF
 
-cat <<EOF > "$BIN_DIR/vrai-cli"
+cat <<EOF > "$BIN_DIR/izzy-cli"
 #!/usr/bin/env bash
 export PYTHONPATH="$DATA_HOME/pkg\\${{PYTHONPATH:+:\\$PYTHONPATH}}"
-exec python3 -m vrai.cli "\\$@"
+exec python3 -m izzy.cli "\\$@"
 EOF
 
-cat <<EOF > "$BIN_DIR/vrai-guard"
+cat <<EOF > "$BIN_DIR/izzy-guard"
 #!/usr/bin/env bash
 export PYTHONPATH="$DATA_HOME/pkg\\${{PYTHONPATH:+:\\$PYTHONPATH}}"
-exec python3 -m vrai.guard "\\$@"
+exec python3 -m izzy.guard "\\$@"
 EOF
 
-chmod +x "$BIN_DIR/vrai" "$BIN_DIR/vrai-cli" "$BIN_DIR/vrai-guard"
+chmod +x "$BIN_DIR/izzy" "$BIN_DIR/izzy-cli" "$BIN_DIR/izzy-guard"
 
 # 3. Desktop entry (shows up in BOTH CachyOS Desktop menu & WayVR native app launcher)
-cat <<EOF > "$APP_DIR/vrai.desktop"
+cat <<EOF > "$APP_DIR/izzy.desktop"
 [Desktop Entry]
 Type=Application
-Name=VRAI Overlay
+Name=Izzy
 GenericName=Local AI Computer Agent
 Comment=VRChat-safe local AI assistant (0 VRAM in VR, ~1/4 PC on Desktop)
-Exec=$BIN_DIR/vrai
+Exec=$BIN_DIR/izzy
 Icon=utilities-terminal
 Terminal=false
 Categories=Utility;System;
@@ -93,14 +93,14 @@ Keywords=ai;llm;vr;vrchat;assistant;ollama;
 EOF
 
 # 4. Background VRAM Guard user service (~10MB RAM, zero subprocesses idle)
-cat <<EOF > "$USER_SYSTEMD_DIR/vrai-guard.service"
+cat <<EOF > "$USER_SYSTEMD_DIR/izzy-guard.service"
 [Unit]
-Description=VRAI VRChat/Gaming VRAM Guard (auto-evicts Ollama VRAM when a game starts)
+Description=Izzy VRChat/Gaming VRAM Guard (auto-evicts Ollama VRAM when a game starts)
 After=default.target
 
 [Service]
 Type=simple
-ExecStart=$BIN_DIR/vrai-guard
+ExecStart=$BIN_DIR/izzy-guard
 Restart=on-failure
 RestartSec=5
 Nice=19
@@ -113,21 +113,21 @@ EOF
 cat <<EOF > "$DATA_HOME/uninstall.sh"
 #!/usr/bin/env bash
 set -euo pipefail
-systemctl --user disable --now vrai-guard.service 2>/dev/null || true
-rm -f "$USER_SYSTEMD_DIR/vrai-guard.service" "$APP_DIR/vrai.desktop" \\
-      "$BIN_DIR/vrai" "$BIN_DIR/vrai-cli" "$BIN_DIR/vrai-guard"
+systemctl --user disable --now izzy-guard.service 2>/dev/null || true
+rm -f "$USER_SYSTEMD_DIR/izzy-guard.service" "$APP_DIR/izzy.desktop" \\
+      "$BIN_DIR/izzy" "$BIN_DIR/izzy-cli" "$BIN_DIR/izzy-guard"
 rm -rf "$DATA_HOME"
-echo "VRAI removed. (Config kept in $CONFIG_HOME; remove manually if desired.)"
+echo "Izzy removed. (Config kept in $CONFIG_HOME; remove manually if desired.)"
 EOF
 chmod +x "$DATA_HOME/uninstall.sh"
 
 # Write default config if not already present
 if [[ ! -f "$CONFIG_HOME/config.json" ]]; then
-  PYTHONPATH="$DATA_HOME/pkg" python3 -c "from vrai.config import VraiConfig; cfg = VraiConfig(base_model='$BASE_MODEL'); cfg.save()"
+  PYTHONPATH="$DATA_HOME/pkg" python3 -c "from izzy.config import IzzyConfig; cfg = IzzyConfig(base_model='$BASE_MODEL'); cfg.save()"
 fi
 
 if [[ "$USER_ONLY" -eq 1 ]]; then
-  echo "==> User-only install complete! Run: $BIN_DIR/vrai-cli status"
+  echo "==> User-only install complete! Run: $BIN_DIR/izzy-cli status"
   exit 0
 fi
 
@@ -149,7 +149,7 @@ fi
 # 7. Configure Ollama systemd priority so VRChat ALWAYS gets CPU & disk priority first
 echo "==> Configuring Ollama systemd service (Nice=19, IOSchedulingClass=idle, max 1 loaded model)..."
 sudo mkdir -p /etc/systemd/system/ollama.service.d
-sudo tee /etc/systemd/system/ollama.service.d/vrai.conf >/dev/null <<'EOF'
+sudo tee /etc/systemd/system/ollama.service.d/izzy.conf >/dev/null <<'EOF'
 [Service]
 Nice=19
 IOSchedulingClass=idle
@@ -186,32 +186,32 @@ PARAMETER num_thread 4
 PARAMETER num_ctx 8192
 EOF
 
-echo "==> Creating vrai-gaming (0 VRAM · 3T CPU · 4K ctx) and vrai-desktop (RTX 5070 ~1/4 PC · 4T · 8K ctx)..."
-ollama create vrai-gaming -f "$TMP_DIR/Modelfile.gaming"
-ollama create vrai-desktop -f "$TMP_DIR/Modelfile.desktop"
+echo "==> Creating izzy-gaming (0 VRAM · 3T CPU · 4K ctx) and izzy-desktop (RTX 5070 ~1/4 PC · 4T · 8K ctx)..."
+ollama create izzy-gaming -f "$TMP_DIR/Modelfile.gaming"
+ollama create izzy-desktop -f "$TMP_DIR/Modelfile.desktop"
 
 # 9. Enable background VRAM guard user service
 systemctl --user daemon-reload || true
-systemctl --user enable --now vrai-guard.service || true
+systemctl --user enable --now izzy-guard.service || true
 
 echo ""
 echo "=============================================================================="
-echo " VRAI installed successfully!"
+echo " Izzy installed successfully!"
 echo "=============================================================================="
-echo "  • Desktop / WayVR Overlay : Open 'VRAI Overlay' from your app menu (or run: vrai)"
-echo "  • Terminal CLI            : vrai-cli  |  vrai-cli status  |  vrai-cli \"pause music\""
-echo "  • Background VRAM Guard   : systemctl --user status vrai-guard"
+echo "  • Desktop / WayVR Overlay : Open 'Izzy' from your app menu (or run: izzy)"
+echo "  • Terminal CLI            : izzy-cli  |  izzy-cli status  |  izzy-cli \"pause music\""
+echo "  • Background VRAM Guard   : systemctl --user status izzy-guard"
 echo "  • Config file             : $CONFIG_HOME/config.json"
 echo "  • Uninstall anytime       : bash $DATA_HOME/uninstall.sh"
 echo ""
 echo " VRChat + WayVR Tips:"
 echo "  1. In Steam -> VRChat -> Properties -> Launch Options, prepend:"
-echo "       ollama stop vrai-desktop; %command%"
-echo "  2. In WayVR, open the App Launcher -> star 'VRAI Overlay' as a Favorite."
+echo "       ollama stop izzy-desktop; %command%"
+echo "  2. In WayVR, open the App Launcher -> star 'Izzy' as a Favorite."
 echo "  3. Tap WayVR's mic icon on the taskbar to speak prompts hands-free in VR."
 echo "     (Set WayVR Speech-to-Text to CPU in WayVR Settings to keep 100% VRAM free.)"
 echo "  4. In VRChat, enable OSC in the Action Menu (Options -> OSC -> Enabled)"
-echo "     so VRAI can post to your chatbox or toggle avatar parameters!"
+echo "     so Izzy can post to your chatbox or toggle avatar parameters!"
 echo "=============================================================================="
 '''
 
