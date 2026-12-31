@@ -78,7 +78,7 @@ EOF
 
 chmod +x "$BIN_DIR/izzy" "$BIN_DIR/izzy-cli" "$BIN_DIR/izzy-guard"
 
-# 3. Desktop entry (shows up in BOTH CachyOS Desktop menu & WayVR native app launcher)
+# 3. Desktop entry (KDE Plasma 6 Start Menu / KRunner & WayVR native app launcher)
 cat <<EOF > "$APP_DIR/izzy.desktop"
 [Desktop Entry]
 Type=Application
@@ -88,9 +88,20 @@ Comment=VRChat-safe local AI assistant (0 VRAM in VR, ~1/4 PC on Desktop)
 Exec=$BIN_DIR/izzy
 Icon=utilities-terminal
 Terminal=false
+StartupNotify=true
+StartupWMClass=org.izzy.overlay
 Categories=Utility;System;
-Keywords=ai;llm;vr;vrchat;assistant;ollama;
+Keywords=ai;llm;vr;vrchat;assistant;ollama;izzy;
 EOF
+
+# KDE Autostart entry (visible in KDE System Settings -> Autostart)
+AUTOSTART_DIR="${{XDG_CONFIG_HOME:-$HOME/.config}}/autostart"
+mkdir -p "$AUTOSTART_DIR"
+cp "$APP_DIR/izzy.desktop" "$AUTOSTART_DIR/izzy.desktop"
+
+# Refresh KDE Plasma 6 & XDG desktop menu caches so Izzy appears immediately
+update-desktop-database "$APP_DIR" 2>/dev/null || true
+kbuildsycoca6 2>/dev/null || true
 
 # 4. Background VRAM Guard user service (~10MB RAM, zero subprocesses idle)
 cat <<EOF > "$USER_SYSTEMD_DIR/izzy-guard.service"
@@ -115,7 +126,8 @@ cat <<EOF > "$DATA_HOME/uninstall.sh"
 set -euo pipefail
 systemctl --user disable --now izzy-guard.service 2>/dev/null || true
 rm -f "$USER_SYSTEMD_DIR/izzy-guard.service" "$APP_DIR/izzy.desktop" \\
-      "$BIN_DIR/izzy" "$BIN_DIR/izzy-cli" "$BIN_DIR/izzy-guard"
+      "$AUTOSTART_DIR/izzy.desktop" "$BIN_DIR/izzy" "$BIN_DIR/izzy-cli" "$BIN_DIR/izzy-guard"
+kbuildsycoca6 2>/dev/null || true
 rm -rf "$DATA_HOME"
 echo "Izzy removed. (Config kept in $CONFIG_HOME; remove manually if desired.)"
 EOF
